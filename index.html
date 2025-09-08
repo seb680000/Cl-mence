@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Frais Kilométriques — SALC</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/modern-normalize/2.0.0/modern-normalize.min.css" referrerpolicy="no-referrer" />
+  <style>
+    :root {
+      --bg: #0b0f14; --panel: #111823; --muted: #1a2332; --accent: #2e7dff;
+      --text: #e8eef7; --sub: #a5b3c5; --ok:#2ecc71; --warn:#f1c40f; --bad:#e74c3c;
+    }
+    body { background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji"; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .card { background: var(--panel); border: 1px solid #222c3d; border-radius: 14px; padding: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    @media (max-width: 920px){ .grid-4{grid-template-columns: repeat(2,1fr)} .grid-3{grid-template-columns: repeat(1,1fr)} .grid-2{grid-template-columns: 1fr} }
+    h1,h2,h3 { margin: 0 0 10px; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 18px; color: var(--sub); }
+    label { display:block; font-weight:600; color: var(--sub); margin: 8px 0 4px; }
+    input, select, textarea { width: 100%; background: var(--muted); color: var(--text);
+      border: 1px solid #223148; border-radius: 10px; padding: 10px 12px; outline: none; }
+    input[type="checkbox"], input[type="radio"] { width: auto; display:inline-block; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+    .btn { background: var(--accent); color: white; border: 0; padding: 10px 14px; border-radius: 10px; cursor: pointer; }
+    .btn.secondary { background: #2b3950 }
+    .btn.good { background: var(--ok) }
+    .btn.warn { background: var(--warn); color:#111 }
+    .btn.bad { background: var(--bad) }
+    .btn:disabled { opacity:.5; cursor:not-allowed }
+    .tag { padding:4px 8px; border-radius:999px; font-size:12px; border:1px solid #2a3750; color:#cdd7e6 }
+    .tag.soumis{ background:#1f365c }
+    .tag.valide{ background:#123d2a }
+    .tag.rejete{ background:#3a1a1a }
+    nav.tabs { display:flex; gap:8px; margin: 10px 0 16px; flex-wrap:wrap }
+    nav.tabs button { background:#162033; color:#cfe0ff; border:1px solid #223148; padding:10px 12px; border-radius:10px; cursor:pointer }
+    nav.tabs button.active { background: var(--accent); color: white; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #223148; padding: 8px 6px; text-align: left; }
+    th { color: #b9c6d9; font-weight: 600; }
+    .right { text-align: right }
+    .muted { color: var(--sub) }
+    .hidden { display:none }
+    .kpi { background:#0d1320; border:1px solid #223148; border-radius:14px; padding:16px }
+    .kpi .v { font-size:22px; font-weight:700 }
+    .banner { background:#221a00; border:1px solid #4a3f12; color:#ffe08a; padding:10px 12px; border-radius:12px; margin:10px 0 }
+    .footer { color:#8aa1bd; font-size:12px; text-align:center; margin:16px 0 }
+    .pill { display:inline-block; padding:4px 8px; border-radius:12px; background:#142032; color:#cfe0ff; border:1px solid #223148 }
+    .sr-only { position:absolute; left:-9999px }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- AUTH -->
+    <section id="auth" class="card">
+      <h1>Connexion — Frais kilométriques</h1>
+      <p class="muted">Monopage. Données locales (localStorage). Sans serveur.</p>
+      <div class="grid grid-3">
+        <div>
+          <label for="login_email">Email</label>
+          <input id="login_email" type="email" placeholder="prenom.nom@entreprise.fr" />
+        </div>
+        <div>
+          <label for="login_name">Nom complet</label>
+          <input id="login_name" type="text" placeholder="Nom Prénom" />
+        </div>
+        <div>
+          <label for="login_role">Rôle</label>
+          <select id="login_role">
+            <option value="user">Utilisateur</option>
+            <option value="supervisor">Superviseur</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="btn_login">Se connecter / Créer</button>
+        <button class="btn secondary" id="btn_demo">Demo rapide</button>
+      </div>
+      <p class="muted" style="margin-top:8px">Astuce: créez plusieurs comptes pour tester la vue superviseur.</p>
+    </section>
+
+    <!-- APP MAIN -->
+    <section id="app_main" class="hidden">
+      <div class="row" style="justify-content: space-between; align-items:center; margin-bottom:12px">
+        <h1>Frais kilométriques</h1>
+        <div class="row">
+          <span id="whoami" class="pill"></span>
+          <button id="btn_logout" class="btn secondary">Déconnexion</button>
+        </div>
+      </div>
+
+      <div id="bar_warn" class="banner hidden">Barème non configuré. Définissez les taux dans Paramètres.</div>
+
+      <nav class="tabs" id="tabs"></nav>
+
+      <!-- DASHBOARD -->
+      <section id="view_dashboard" class="card">
+        <h2>Tableau de bord</h2>
+        <div class="grid grid-4">
+          <div class="kpi"><div class="muted">Km du mois</div><div id="kpi_km_mois" class="v">0</div></div>
+          <div class="kpi"><div class="muted">Montant du mois (€)</div><div id="kpi_eur_mois" class="v">0,00</div></div>
+          <div class="kpi"><div class="muted">Lignes en attente</div><div id="kpi_attente" class="v">0</div></div>
+          <div class="kpi"><div class="muted">Clients</div><div id="kpi_clients" class="v">0</div></div>
+        </div>
+      </section>
+
+      <!-- CLIENTS -->
+      <section id="view_clients" class="card hidden">
+        <div class="row" style="justify-content: space-between; align-items:center">
+          <h2>Mes clients</h2>
+          <div class="row">
+            <input type="file" id="clients_import" accept=".csv" />
+            <button class="btn" id="btn_clients_export">Exporter CSV</button>
+            <button class="btn secondary" id="btn_clients_template">Modèle CSV</button>
+          </div>
+        </div>
+        <div class="grid grid-3" style="margin-top:10px">
+          <div>
+            <label>Nom</label>
+            <input id="c_nom" />
+          </div>
+          <div>
+            <label>Adresse</label>
+            <input id="c_addr1" placeholder="N°, voie" />
+          </div>
+          <div class="grid grid-3">
+            <div>
+              <label>CP</label>
+              <input id="c_cp" />
+            </div>
+            <div>
+              <label>Ville</label>
+              <input id="c_ville" />
+            </div>
+            <div>
+              <label>Notes</label>
+              <input id="c_notes" />
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="btn_client_add">Ajouter</button>
+          <button class="btn secondary" id="btn_client_reset">Vider formulaire</button>
+        </div>
+        <table id="tbl_clients"></table>
+      </section>
+
+      <!-- TRAJETS -->
+      <section id="view_trips" class="card hidden">
+        <div class="row" style="justify-content: space-between; align-items:center">
+          <h2>Mes trajets</h2>
+          <div class="row">
+            <label for="filtre_mois" class="sr-only">Mois</label>
+            <input type="month" id="filtre_mois" />
+            <button class="btn secondary" id="btn_trips_export_csv">Export CSV</button>
+            <button class="btn secondary" id="btn_trips_export_pdf">Export PDF</button>
+            <input type="file" id="trips_import" accept=".csv" />
+          </div>
+        </div>
+        <div class="grid grid-3" style="margin-top:10px">
+          <div>
+            <label>Date</label>
+            <input id="t_date" type="date" />
+          </div>
+          <div>
+            <label>Client</label>
+            <select id="t_client"></select>
+          </div>
+          <div>
+            <label>Véhicule (CV)</label>
+            <input id="t_cv" type="number" min="1" max="12" placeholder="Puissance fiscale" />
+          </div>
+        </div>
+        <div class="grid grid-3">
+          <div>
+            <label>Départ</label>
+            <input id="t_depart" placeholder="Adresse de départ" />
+          </div>
+          <div>
+            <label>Arrivée</label>
+            <input id="t_arrivee" placeholder="Adresse d'arrivée" />
+          </div>
+          <div>
+            <label>Distance (km)</label>
+            <input id="t_km" type="number" min="0" step="0.1" />
+            <div class=\"row\"><input type=\"checkbox\" id=\"t_ar\" \/> <label for=\"t_ar\">Aller-retour<\/label><\/div>
+            <div class=\"row\" style=\"margin-top:6px\"><button class=\"btn\" id=\"btn_calc_km\">Calculer via OSM<\/button><span id=\"calc_status\" class=\"muted\" style=\"margin-left:8px\"><\/span><\/div>
+          </div>
+        </div>
+        <div class="grid grid-3">
+          <div>
+            <label>Motif</label>
+            <input id="t_motif" />
+          </div>
+          <div>
+            <label>Dom.-Travail</label>
+            <select id="t_dt"><option value="false">Non</option><option value="true">Oui</option></select>
+          </div>
+          <div>
+            <label>État</label>
+            <select id="t_etat">
+              <option value="brouillon">Brouillon</option>
+              <option value="soumis">Soumis</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="btn_trip_add">Ajouter la ligne</button>
+          <span class="muted" id="preview_montant">Montant estimé: 0,00 €</span>
+        </div>
+        <table id="tbl_trips"></table>
+      </section>
+
+      <!-- VALIDATION (SUPERVISEUR) -->
+      <section id="view_validate" class="card hidden">
+        <div class="row" style="justify-content: space-between; align-items:center">
+          <h2>Validation — Vue superviseur</h2>
+          <div class="row">
+            <select id="v_user"></select>
+            <input type="month" id="v_month" />
+            <button class="btn secondary" id="btn_val_export_csv">Export CSV</button>
+            <button class="btn secondary" id="btn_val_export_pdf">Export PDF</button>
+          </div>
+        </div>
+        <table id="tbl_validate"></table>
+      </section>
+
+      <!-- PARAMÈTRES -->
+      <section id="view_settings" class="card hidden">
+        <h2>Paramètres</h2>
+        <div class="grid grid-2">
+          <div>
+            <label>Année du barème</label>
+            <input id="s_year" type="number" min="2020" max="2100" />
+          </div>
+          <div>
+            <label>Exclure domicile-travail du remboursement</label>
+            <select id="s_excl_dt"><option value="false">Non</option><option value="true">Oui</option></select>
+          </div>
+        </div>
+        <div style="margin-top:8px">
+          <label>Taux simples par CV (€/km) — JSON</label>
+          <textarea id="s_rates" rows="8" placeholder='{"1":0.5, "4":0.5, "6":0.5}'></textarea>
+          <p class="muted">Astuce: définissez au minimum un taux par CV utilisé. Exemple: {"4":0.50, "6":0.54}. Les montants sont calculés: <code>km_effectifs × taux(CV)</code>. Pour un barème avancé par paliers, remplacez la fonction <code>computeAmount()</code> dans le code.</p>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="btn_save_settings">Enregistrer</button>
+          <button class="btn secondary" id="btn_reset_settings">Réinitialiser</button>
+        </div>
+      </section>
+
+      <div class="footer">SALC • Prototype local. Sauvegarde navigateur. Export CSV/PDF.</div>
+    </section>
+  </div>
+
+  <!-- Libs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" referrerpolicy="no-referrer"></script>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (sel)=>document.querySelector(sel);
+    const $$ = (sel)=>Array.from(document.querySelectorAll(sel));
+    const on = (sel, evt, fn)=>{ const el = $(sel); if(el) el.addEventListener(evt, fn); };
+    const fmt = new Intl.NumberFormat('fr-FR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+    const todayStr = ()=> new Date().toISOString().slice(0,10);
+    const monthStr = ()=> new Date().toISOString().slice(0,7);
+    const uid = ()=> 'id_' + Math.random().toString(36).slice(2,10);
+
+    // ===== Storage keys =====
+    const K_USERS = 'km_users';
+    const K_SESSION = 'km_session';
+    const K_DATA_PREFIX = 'km_data_'; // per user: clients, trips
+    const K_SETTINGS = 'km_settings';
+
+    // ===== Session and Data =====
+    const getSession = ()=> JSON.parse(localStorage.getItem(K_SESSION) || 'null');
+    const setSession = (s)=> localStorage.setItem(K_SESSION, JSON.stringify(s));
+    const clearSession = ()=> localStorage.removeItem(K_SESSION);
+
+    const getUsers = ()=> JSON.parse(localStorage.getItem(K_USERS) || '[]');
+    const saveUsers = (arr)=> localStorage.setItem(K_USERS, JSON.stringify(arr));
+
+    const getData = (userId)=> JSON.parse(localStorage.getItem(K_DATA_PREFIX + userId) || JSON.stringify({ clients: [], trips: [] }));
+    const saveData = (userId, data)=> localStorage.setItem(K_DATA_PREFIX + userId, JSON.stringify(data));
+
+    const defaultSettings = { year: new Date().getFullYear(), excludeCommute: false, rates: {"4": 0.50} };
+    const getSettings = ()=> JSON.parse(localStorage.getItem(K_SETTINGS) || JSON.stringify(defaultSettings));
+    const saveSettings = (s)=> localStorage.setItem(K_SETTINGS, JSON.stringify(s));
+
+    // ===== Auth =====
+    function ensureUser(email, name, role){
+      email = email.trim().toLowerCase();
+      let users = getUsers();
+      let u = users.find(x=>x.email===email);
+      if(!u){ u = { id: uid(), email, name: name||email, role: role||'user' }; users.push(u); saveUsers(users); }
+      else { u.name = name||u.name; u.role = role||u.role; saveUsers(users); }
+      // ensure data container
+      const data = getData(u.id); saveData(u.id, data);
+      return u;
+    }
+
+    // ===== Compute amount =====
+    function effectiveKm(km, allerRetour){
+      const d = Number(km||0); return allerRetour ? d*2 : d;
+    }
+    function computeAmount(km, cv, isCommute){
+      const settings = getSettings();
+      if(settings.excludeCommute && isCommute) return 0;
+      const rate = Number(settings.rates[String(cv)] || 0);
+      return effectiveKm(km, false) * rate; // km déjà saisis pour un seul sens; le doublement est géré côté saisie via t_ar
+    }
+
+    // ===== Render helpers =====
+    function setTabs(role){
+      const tabs = [
+        {id:'dashboard', label:'Dashboard'},
+        {id:'clients', label:'Clients'},
+        {id:'trips', label:'Trajets'},
+      ];
+      if(role==='supervisor') tabs.push({id:'validate', label:'Validation'});
+      tabs.push({id:'settings', label:'Paramètres'});
+      const nav = $('#tabs'); nav.innerHTML = '';
+      tabs.forEach((t,i)=>{
+        const b = document.createElement('button'); b.textContent = t.label; b.dataset.view = t.id; if(i===0) b.classList.add('active');
+        b.addEventListener('click', ()=> switchView(t.id)); nav.appendChild(b);
+      });
+      switchView('dashboard');
+    }
+    function switchView(id){
+      ['dashboard','clients','trips','validate','settings'].forEach(v=>{
+        const sec = document.getElementById('view_'+v); if(sec) sec.classList.add('hidden');
+      });
+      const btns = Array.from($('#tabs').children);
+      btns.forEach(b=> b.classList.toggle('active', b.dataset.view===id));
+      const target = document.getElementById('view_'+id); if(target) target.classList.remove('hidden');
+      if(id==='dashboard') refreshDashboard();
+      if(id==='clients') renderClients();
+      if(id==='trips') { populateClientSelect(); renderTrips(); }
+      if(id==='validate') { populateValidateUsers(); renderValidate(); }
+      if(id==='settings') renderSettings();
+    }
+
+    // ===== Dashboard =====
+    function refreshDashboard(){
+      const s = getSession(); if(!s) return;
+      const data = getData(s.user.id);
+      const month = new Date().toISOString().slice(0,7);
+      const settings = getSettings();
+      const lines = data.trips.filter(t=> t.date && t.date.startsWith(month));
+      const km = lines.reduce((acc,t)=> acc + (t.aller_retour? Number(t.distance_km||0)*2 : Number(t.distance_km||0)), 0);
+      const eur = lines.reduce((acc,t)=> acc + computeAmount(t.aller_retour? Number(t.distance_km||0)*2: Number(t.distance_km||0), t.cv||4, t.trajet_dt==='true' || t.trajet_dt===true), 0);
+      $('#kpi_km_mois').textContent = km.toFixed(1);
+      $('#kpi_eur_mois').textContent = fmt.format(eur);
+      $('#kpi_attente').textContent = lines.filter(t=> t.etat==='soumis').length;
+      $('#kpi_clients').textContent = data.clients.length;
+
+      const bar = $('#bar_warn');
+      const hasRates = Object.keys(settings.rates||{}).length>0 && Object.values(settings.rates).some(v=> Number(v)>0);
+      bar.classList.toggle('hidden', hasRates);
+    }
+
+    // ===== Clients =====
+    function renderClients(){
+      const s = getSession(); const data = getData(s.user.id);
+      const tbl = $('#tbl_clients');
+      const rows = data.clients.map(c=> `<tr><td>${c.nom||''}</td><td>${c.addr1||''}</td><td>${c.cp||''}</td><td>${c.ville||''}</td><td>${c.notes||''}</td><td><button class="btn secondary" data-act="del" data-id="${c.id}">Suppr.</button></td></tr>`).join('');
+      tbl.innerHTML = `<thead><tr><th>Nom</th><th>Adresse</th><th>CP</th><th>Ville</th><th>Notes</th><th></th></tr></thead><tbody>${rows||''}</tbody>`;
+      tbl.querySelectorAll('button[data-act="del"]').forEach(btn=> btn.addEventListener('click', ()=>{
+        const id = btn.dataset.id; const idx = data.clients.findIndex(x=>x.id===id); if(idx>-1){ data.clients.splice(idx,1); saveData(s.user.id, data); renderClients(); populateClientSelect(); }
+      }));
+    }
+    function populateClientSelect(){
+      const s = getSession(); const data = getData(s.user.id);
+      const sel = $('#t_client'); sel.innerHTML = `<option value="">—</option>` + data.clients.map(c=> `<option value="${c.id}">${c.nom}</option>`).join('');
+    }
+
+    // ===== Geocoding & Routing (OSM/OSRM) =====
+    async function geocodeOSM(q){
+      if(!q || q.trim()==='') return null;
+      const url = `https:\/\/nominatim.openstreetmap.org\/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}&accept-language=fr`;
+      const res = await fetch(url, { headers: { 'Accept': 'application\/json' } });
+      if(!res.ok) throw new Error('Geocoding failed');
+      const arr = await res.json();
+      if(!arr || arr.length===0) return null;
+      return { lat: parseFloat(arr[0].lat), lon: parseFloat(arr[0].lon), label: arr[0].display_name };
+    }
+    async function osrmDistanceKm(a,b){
+      const url = `https:\/\/router.project-osrm.org\/route\/v1\/driving\/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('Routing failed');
+      const data = await res.json();
+      if(!data || !data.routes || !data.routes[0]) throw new Error('Route not found');
+      return data.routes[0].distance \/ 1000;
+    }
+    async function calcDistanceFromForm(){
+      const depart = $('#t_depart').value.trim();
+      const arrivee = $('#t_arrivee').value.trim();
+      if(!depart || !arrivee){ alert('Renseignez départ et arrivée'); return; }
+      const status = $('#calc_status'); status.textContent = 'Calcul…';
+      try{
+        const [a,b] = await Promise.all([geocodeOSM(depart), geocodeOSM(arrivee)]);
+        if(!a || !b){ status.textContent = 'Adresses introuvables'; return; }
+        const km = await osrmDistanceKm(a,b);
+        $('#t_km').value = km.toFixed(1);
+        updatePreview();
+        status.textContent = `OK ~ ${km.toFixed(1)} km (aller)`;
+      }catch(e){ status.textContent = 'Erreur de calcul'; }
+    }
+
+    \/\/ ===== Trips =====
+    function renderTrips(){
+      const s = getSession(); const data = getData(s.user.id);
+      const m = $('#filtre_mois').value || monthStr();
+      const lines = data.trips.filter(t=> t.date && t.date.startsWith(m));
+      const clients = Object.fromEntries(data.clients.map(c=> [c.id, c.nom]));
+      const rows = lines.map(t=>{
+        const kmEff = t.aller_retour? Number(t.distance_km||0)*2 : Number(t.distance_km||0);
+        const amt = computeAmount(kmEff, t.cv||4, t.trajet_dt==='true' || t.trajet_dt===true);
+        const tag = t.etat==='soumis'? 'soumis' : (t.etat==='valide'? 'valide' : (t.etat==='rejete'? 'rejete':'brouillon'));
+        return `<tr>
+          <td>${t.date||''}</td>
+          <td>${clients[t.client_id]||''}</td>
+          <td>${t.depart||''} → ${t.arrivee||''}</td>
+          <td class="right">${(kmEff||0).toFixed(1)}</td>
+          <td>${t.cv||''}</td>
+          <td>${t.motif||''}</td>
+          <td><span class="tag ${tag}">${t.etat||'brouillon'}</span></td>
+          <td class="right">${fmt.format(amt)}</td>
+          <td>
+            <button class="btn secondary" data-edit="${t.id}">Éditer</button>
+            <button class="btn secondary" data-del="${t.id}">Suppr.</button>
+          </td>
+        </tr>`
+      }).join('');
+      $('#tbl_trips').innerHTML = `<thead><tr><th>Date</th><th>Client</th><th>Itinéraire</th><th class="right">Km</th><th>CV</th><th>Motif</th><th>État</th><th class="right">Montant (€)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+      $('#tbl_trips').querySelectorAll('button[data-del]').forEach(b=> b.addEventListener('click', ()=>{
+        const id=b.dataset.del; const idx = data.trips.findIndex(x=>x.id===id); if(idx>-1){ data.trips.splice(idx,1); saveData(s.user.id, data); renderTrips(); refreshDashboard(); }
+      }));
+      $('#tbl_trips').querySelectorAll('button[data-edit]').forEach(b=> b.addEventListener('click', ()=>{
+        const id=b.dataset.edit; const t = data.trips.find(x=>x.id===id); if(!t) return;
+        $('#t_date').value = t.date||''; $('#t_client').value = t.client_id||''; $('#t_cv').value = t.cv||'';
+        $('#t_depart').value = t.depart||''; $('#t_arrivee').value = t.arrivee||''; $('#t_km').value = t.distance_km||'';
+        $('#t_ar').checked = !!t.aller_retour; $('#t_motif').value = t.motif||''; $('#t_dt').value = String(!!t.trajet_dt);
+        $('#t_etat').value = t.etat||'brouillon'; $('#btn_trip_add').dataset.editing = id; updatePreview();
+      }));
+    }
+
+    function updatePreview(){
+      const km = Number($('#t_km').value||0) * ($('#t_ar').checked?2:1);
+      const cv = Number($('#t_cv').value||4);
+      const isDT = $('#t_dt').value==='true';
+      const amt = computeAmount(km, cv, isDT);
+      $('#preview_montant').textContent = `Montant estimé: ${fmt.format(amt)} €`;
+    }
+
+    // ===== Supervisor Validate =====
+    function allTripsForSupervisor(){
+      const users = getUsers();
+      const map = new Map();
+      users.forEach(u=>{ map.set(u.id, getData(u.id)); });
+      return map; // userId -> {clients, trips}
+    }
+    function populateValidateUsers(){
+      const users = getUsers();
+      const sel = $('#v_user');
+      sel.innerHTML = `<option value="all">Tous les utilisateurs</option>` + users.map(u=> `<option value="${u.id}">${u.name||u.email}</option>`).join('');
+      $('#v_month').value = monthStr();
+    }
+    function renderValidate(){
+      const month = $('#v_month').value || monthStr();
+      const selU = $('#v_user').value || 'all';
+      const users = getUsers();
+      const dataMap = allTripsForSupervisor();
+      const rows = [];
+      dataMap.forEach((data, uid)=>{
+        if(selU!=='all' && uid!==selU) return;
+        const u = users.find(x=>x.id===uid);
+        const clients = Object.fromEntries(data.clients.map(c=> [c.id, c.nom]));
+        data.trips.filter(t=> t.date && t.date.startsWith(month)).forEach(t=>{
+          const kmEff = t.aller_retour? Number(t.distance_km||0)*2 : Number(t.distance_km||0);
+          const amt = computeAmount(kmEff, t.cv||4, t.trajet_dt==='true' || t.trajet_dt===true);
+          rows.push({ u, t, client: clients[t.client_id]||'', kmEff, amt });
+        });
+      });
+      const body = rows.map(r=> `<tr>
+        <td>${r.u?.name||r.u?.email}</td>
+        <td>${r.t.date}</td>
+        <td>${r.client}</td>
+        <td>${r.t.depart||''} → ${r.t.arrivee||''}</td>
+        <td class="right">${r.kmEff.toFixed(1)}</td>
+        <td>${r.t.cv||''}</td>
+        <td><span class="tag ${r.t.etat}">${r.t.etat}</span></td>
+        <td class="right">${fmt.format(r.amt)}</td>
+        <td class="row">
+          <button class="btn good" data-val="${r.t.id}" data-user="${r.u.id}">Valider</button>
+          <button class="btn bad" data-rej="${r.t.id}" data-user="${r.u.id}">Rejeter</button>
+        </td>
+      </tr>`).join('');
+      $('#tbl_validate').innerHTML = `<thead><tr><th>Utilisateur</th><th>Date</th><th>Client</th><th>Itinéraire</th><th class="right">Km</th><th>CV</th><th>État</th><th class="right">Montant</th><th></th></tr></thead><tbody>${body}</tbody>`;
+
+      $('#tbl_validate').querySelectorAll('button[data-val]').forEach(b=> b.addEventListener('click', ()=>{
+        const tid = b.dataset.val; const uid = b.dataset.user; const data = getData(uid);
+        const row = data.trips.find(x=>x.id===tid); if(!row) return; row.etat='valide'; saveData(uid, data); renderValidate();
+      }));
+      $('#tbl_validate').querySelectorAll('button[data-rej]').forEach(b=> b.addEventListener('click', ()=>{
+        const tid = b.dataset.rej; const uid = b.dataset.user; const data = getData(uid);
+        const row = data.trips.find(x=>x.id===tid); if(!row) return; const c = prompt('Motif du rejet ?'); row.etat='rejete'; row.comment=c||''; saveData(uid, data); renderValidate();
+      }));
+    }
+
+    // ===== Exports =====
+    function csvFromTrips(trips, clientsById, user){
+      const headers = ['date','utilisateur','client','depart','arrivee','distance_km','aller_retour','cv','motif','trajet_domicile_travail','etat','montant_eur'];
+      const rows = trips.map(t=>{
+        const kmEff = t.aller_retour? Number(t.distance_km||0)*2 : Number(t.distance_km||0);
+        const amt = computeAmount(kmEff, t.cv||4, t.trajet_dt==='true' || t.trajet_dt===true);
+        return {
+          date: t.date||'', utilisateur: user?.name||user?.email||'', client: clientsById[t.client_id]||'',
+          depart: t.depart||'', arrivee: t.arrivee||'', distance_km: kmEff.toFixed(1), aller_retour: !!t.aller_retour,
+          cv: t.cv||'', motif: t.motif||'', trajet_domicile_travail: !!(t.trajet_dt==='true' || t.trajet_dt===true), etat: t.etat||'brouillon', montant_eur: Number(amt.toFixed(2))
+        }
+      });
+      return Papa.unparse({ fields: headers, data: rows.map(r=> headers.map(h=> r[h])) });
+    }
+    function download(filename, content, type='text/csv'){
+      const blob = new Blob([content], {type});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      setTimeout(()=> URL.revokeObjectURL(url), 1000);
+    }
+    function exportUserMonthCSV(userId, month){
+      const user = getUsers().find(u=>u.id===userId);
+      const data = getData(userId);
+      const trips = data.trips.filter(t=> t.date && t.date.startsWith(month));
+      const clients = Object.fromEntries(data.clients.map(c=> [c.id, c.nom]));
+      const csv = csvFromTrips(trips, clients, user);
+      download(`frais_${user?.name||user?.email}_${month}.csv`, csv);
+    }
+
+    async function exportUserMonthPDF(userId, month){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit:'pt', format:'a4' });
+      const user = getUsers().find(u=>u.id===userId);
+      const data = getData(userId);
+      const trips = data.trips.filter(t=> t.date && t.date.startsWith(month));
+      const clients = Object.fromEntries(data.clients.map(c=> [c.id, c.nom]));
+      const body = trips.map(t=>{
+        const kmEff = t.aller_retour? Number(t.distance_km||0)*2 : Number(t.distance_km||0);
+        const amt = computeAmount(kmEff, t.cv||4, t.trajet_dt==='true' || t.trajet_dt===true);
+        return [t.date||'', clients[t.client_id]||'', `${t.depart||''} → ${t.arrivee||''}`, kmEff.toFixed(1), t.cv||'', t.motif||'', t.etat||'brouillon', amt.toFixed(2)];
+      });
+      const total = body.reduce((a, r)=> a + Number(r[7]||0), 0);
+      doc.setFontSize(14); doc.text(`Note de frais — ${user?.name||user?.email} — ${month}`, 40, 40);
+      doc.setFontSize(10); doc.text(`Généré le ${new Date().toLocaleString('fr-FR')}`, 40, 58);
+      doc.autoTable({
+        startY: 80,
+        head: [['Date','Client','Itinéraire','Km','CV','Motif','État','Montant (€)']],
+        body,
+        theme: 'grid', styles:{ fontSize:9 }, headStyles:{ fillColor:[46,125,255] }
+      });
+      const y = doc.lastAutoTable.finalY + 20;
+      doc.setFontSize(12); doc.text(`Total: ${fmt.format(total)} €`, 40, y);
+      doc.save(`note_frais_${user?.name||user?.email}_${month}.pdf`);
+    }
+
+    // ===== Settings =====
+    function renderSettings(){
+      const s = getSettings();
+      $('#s_year').value = s.year;
+      $('#s_excl_dt').value = String(!!s.excludeCommute);
+      $('#s_rates').value = JSON.stringify(s.rates || {}, null, 2);
+    }
+
+    // ===== Init Events =====
+    function initEvents(){
+      // auth
+      $('#btn_login').addEventListener('click', ()=>{
+        const email = $('#login_email').value.trim();
+        const name = $('#login_name').value.trim()||email;
+        const role = $('#login_role').value;
+        if(!email){ alert('Email requis'); return; }
+        const u = ensureUser(email, name, role);
+        setSession({ user: u });
+        startApp();
+      });
+      $('#btn_demo').addEventListener('click', ()=>{
+        const u = ensureUser('demo.user@salc.local', 'Demo User', 'user');
+        const s = ensureUser('superviseur@salc.local', 'Superviseur', 'supervisor');
+        const data = getData(u.id);
+        if(data.clients.length===0){
+          // seed demo
+          data.clients.push({id:uid(), nom:'Client Alpha', addr1:'10 rue de l\'Exemple', cp:'68000', ville:'Colmar', notes:''});
+          data.clients.push({id:uid(), nom:'Client Beta', addr1:'5 av. des Tests', cp:'68100', ville:'Mulhouse', notes:''});
+          data.trips.push({id:uid(), date: todayStr(), client_id: data.clients[0].id, depart:'19 rue du Petit Ballon, Wasserbourg', arrivee:'10 rue de l\'Exemple, Colmar', distance_km: 18.2, aller_retour:true, motif:'Intervention', trajet_dt:false, etat:'soumis', cv:4});
+          data.trips.push({id:uid(), date: todayStr(), client_id: data.clients[1].id, depart:'Wasserbourg', arrivee:'Mulhouse', distance_km: 35.0, aller_retour:false, motif:'RDV', trajet_dt:false, etat:'brouillon', cv:6});
+          saveData(u.id, data);
+        }
+        setSession({ user: s });
+        startApp();
+      });
+      $('#btn_logout').addEventListener('click', ()=>{ clearSession(); location.reload(); });
+
+      // tabs interactions
+      $('#filtre_mois').addEventListener('change', renderTrips);
+
+      // clients
+      $('#btn_client_add').addEventListener('click', ()=>{
+        const s = getSession(); const data = getData(s.user.id);
+        const c = { id: uid(), nom: $('#c_nom').value.trim(), addr1: $('#c_addr1').value.trim(), cp: $('#c_cp').value.trim(), ville: $('#c_ville').value.trim(), notes: $('#c_notes').value.trim() };
+        if(!c.nom){ alert('Nom requis'); return; }
+        data.clients.push(c); saveData(s.user.id, data);
+        $('#c_nom').value=''; $('#c_addr1').value=''; $('#c_cp').value=''; $('#c_ville').value=''; $('#c_notes').value='';
+        renderClients(); populateClientSelect(); refreshDashboard();
+      });
+      $('#btn_client_reset').addEventListener('click', ()=>{ ['c_nom','c_addr1','c_cp','c_ville','c_notes'].forEach(id=> $('#'+id).value=''); });
+      $('#clients_import').addEventListener('change', (e)=>{
+        const file = e.target.files[0]; if(!file) return; const s = getSession(); const data = getData(s.user.id);
+        Papa.parse(file, { header: true, skipEmptyLines: true, complete: (res)=>{
+          res.data.forEach(row=>{
+            const c = { id: uid(), nom: row.nom||row.Nom||'', addr1: row.adresse_ligne1||row.adresse||'', cp: row.cp||'', ville: row.ville||'', notes: row.notes||'' };
+            if(c.nom) data.clients.push(c);
+          });
+          saveData(s.user.id, data); renderClients(); populateClientSelect(); refreshDashboard(); e.target.value='';
+        }});
+      });
+      $('#btn_clients_export').addEventListener('click', ()=>{
+        const s = getSession(); const data = getData(s.user.id);
+        const csv = Papa.unparse(data.clients);
+        download(`clients_${s.user.email}.csv`, csv);
+      });
+      $('#btn_clients_template').addEventListener('click', ()=>{
+        const csv = 'nom,adresse_ligne1,cp,ville,notes\nClient X,10 rue Exemple,68000,Colmar,\n';
+        download('modele_clients.csv', csv);
+      });
+
+      // trips form
+      ['t_km','t_cv','t_dt'].forEach(id=> $('#'+id).addEventListener('input', updatePreview));
+      $('#t_ar').addEventListener('change', updatePreview);
+      on('#btn_calc_km','click', calcDistanceFromForm);
+
+      $('#btn_trip_add').addEventListener('click', ()=>{
+        const s = getSession(); const data = getData(s.user.id);
+        const editing = $('#btn_trip_add').dataset.editing;
+        const t = {
+          id: editing || uid(),
+          date: $('#t_date').value || todayStr(),
+          client_id: $('#t_client').value,
+          depart: $('#t_depart').value.trim(), arrivee: $('#t_arrivee').value.trim(),
+          distance_km: Number($('#t_km').value||0), aller_retour: $('#t_ar').checked,
+          motif: $('#t_motif').value.trim(), trajet_dt: $('#t_dt').value==='true',
+          etat: $('#t_etat').value||'brouillon', cv: Number($('#t_cv').value||4)
+        };
+        if(!t.client_id){ alert('Client requis'); return; }
+        if(Number.isNaN(t.distance_km) || t.distance_km<=0){ alert('Distance invalide'); return; }
+        const idx = data.trips.findIndex(x=> x.id===t.id);
+        if(idx>-1) data.trips[idx] = t; else data.trips.push(t);
+        saveData(s.user.id, data);
+        ['t_depart','t_arrivee','t_km','t_motif'].forEach(id=> $('#'+id).value=''); $('#t_ar').checked=false; $('#btn_trip_add').dataset.editing='';
+        renderTrips(); refreshDashboard();
+      });
+
+      $('#trips_import').addEventListener('change', (e)=>{
+        const file = e.target.files[0]; if(!file) return; const s = getSession(); const data = getData(s.user.id);
+        Papa.parse(file, { header: true, skipEmptyLines: true, complete: (res)=>{
+          const clientsByName = new Map(data.clients.map(c=> [c.nom, c]));
+          res.data.forEach(row=>{
+            const name = row.client_nom || row.client || row.Client || '';
+            let client = clientsByName.get(name);
+            if(!client && name){ client = { id: uid(), nom: name, addr1:'', cp:'', ville:'', notes:'' }; data.clients.push(client); clientsByName.set(name, client); }
+            const t = {
+              id: uid(), date: row.date||todayStr(), client_id: client?client.id:'',
+              depart: row.depart_adresse||row.depart||'', arrivee: row.arrivee_adresse||row.arrivee||'',
+              distance_km: Number(row.distance_km||0), aller_retour: String(row.aller_retour||'false')==='true',
+              motif: row.motif||'', trajet_dt: String(row.trajet_domicile_travail||row.trajet_dt||'false')==='true',
+              etat: row.etat||'brouillon', cv: Number(row.puissance_fiscale_cv||row.cv||4)
+            };
+            if(t.client_id && t.distance_km>0) data.trips.push(t);
+          });
+          saveData(s.user.id, data); e.target.value=''; populateClientSelect(); renderTrips(); refreshDashboard();
+        }});
+      });
+
+      // exports
+      $('#btn_trips_export_csv').addEventListener('click', ()=>{
+        const s = getSession(); const m = $('#filtre_mois').value || monthStr(); exportUserMonthCSV(s.user.id, m);
+      });
+      $('#btn_trips_export_pdf').addEventListener('click', ()=>{
+        const s = getSession(); const m = $('#filtre_mois').value || monthStr(); exportUserMonthPDF(s.user.id, m);
+      });
+      $('#btn_val_export_csv').addEventListener('click', ()=>{
+        const month = $('#v_month').value || monthStr();
+        const selU = $('#v_user').value || 'all';
+        const users = getUsers();
+        const dataMap = allTripsForSupervisor();
+        let merged = [];
+        dataMap.forEach((data, uid)=>{
+          if(selU!=='all' && uid!==selU) return;
+          const user = users.find(x=>x.id===uid);
+          const clients = Object.fromEntries(data.clients.map(c=> [c.id, c.nom]));
+          const csv = csvFromTrips(data.trips.filter(t=> t.date && t.date.startsWith(month)), clients, user);
+          merged.push(csv);
+        });
+        download(`frais_superviseur_${month}.csv`, merged.join("\n"));
+      });
+      $('#btn_val_export_pdf').addEventListener('click', async ()=>{
+        const selU = $('#v_user').value || 'all'; const month = $('#v_month').value || monthStr();
+        if(selU==='all'){
+          const users = getUsers();
+          for(const u of users){ await exportUserMonthPDF(u.id, month); }
+        } else { await exportUserMonthPDF(selU, month); }
+      });
+
+      // settings
+      $('#btn_save_settings').addEventListener('click', ()=>{
+        try{
+          const s = getSettings();
+          s.year = Number($('#s_year').value||s.year);
+          s.excludeCommute = $('#s_excl_dt').value==='true';
+          s.rates = JSON.parse($('#s_rates').value||'{}');
+          saveSettings(s); refreshDashboard(); alert('Paramètres enregistrés');
+        }catch(e){ alert('JSON invalide pour les taux'); }
+      });
+      $('#btn_reset_settings').addEventListener('click', ()=>{ saveSettings(defaultSettings); renderSettings(); refreshDashboard(); });
+    }
+
+    function startApp(){
+      const s = getSession(); if(!s) return;
+      $('#auth').classList.add('hidden');
+      $('#app_main').classList.remove('hidden');
+      $('#whoami').textContent = `${s.user.name||s.user.email} — ${s.user.role}`;
+      $('#t_date').value = todayStr(); $('#filtre_mois').value = monthStr();
+      setTabs(s.user.role);
+      renderSettings();
+      refreshDashboard();
+    }
+
+    // boot
+    initEvents();
+    window.addEventListener('error', (e)=>{ try{ const bar=document.createElement('div'); bar.className='banner'; bar.style.background='#3a1a1a'; bar.textContent='Erreur: '+(e.message||'inconnue'); document.querySelector('.wrap').prepend(bar);}catch(_){} });
+    const sess = getSession(); if(sess) startApp();
+    if(!sess && location.hash==="#demo"){ const btn=$('#btn_demo'); if(btn) btn.click(); }
+  </script>
+</body>
+</html>
